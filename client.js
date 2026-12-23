@@ -223,8 +223,22 @@ window.__ModuleLoader__.load({
 
     const SHEET_MARKER = 'font-probe/1.0.0-settings'
 
-    /** 单个族名 → 可安全放进 CSS 的值（纯英文含空格的需要引号）。 */
-    const quoteOne = (name) => (/^[A-Za-z][A-Za-z0-9 _-]*$/.test(name) ? `"${name}"` : name)
+    /** CSS 通用族关键字：必须裸写，加引号会被当成普通族名。 */
+    const CSS_GENERIC_FAMILIES = new Set([
+      'serif', 'sans-serif', 'cursive', 'fantasy', 'monospace', 'system-ui',
+      'ui-serif', 'ui-sans-serif', 'ui-monospace', 'ui-rounded',
+      'emoji', 'math', 'fangsong',
+    ])
+
+    /** 单个族名 → 可安全放进 CSS 的值。
+        不带引号的 CSS 族名只能是标识符序列；括号、引号、逗号、斜杠、数字开头
+        等都会让 `font-family` 整条声明失效（例如 "Zhuque Fangsong (technical preview)"）。
+        所以除通用族关键字外一律按字符串加引号并转义反斜杠与双引号。 */
+    const quoteOne = (name) => {
+      const text = String(name).replace(/[\r\n]+/g, ' ').trim()
+      if (CSS_GENERIC_FAMILIES.has(text.toLowerCase())) return text
+      return `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+    }
 
     /** 字体族名 → CSS 值。预设会把全部别名一起列出来，浏览器挑装了的那个。 */
     const quoteFamily = (family) => {
